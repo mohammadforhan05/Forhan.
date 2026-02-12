@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Expense Tracker</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        /* Light Mode */
+        body.light-mode {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #1f2937;
+        }
+        
+        /* Dark Mode */
+        body.dark-mode {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f1f5f9;
+        }
+        
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .dark-mode .glass-card {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
+        }
+        
+        /* Smooth Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        /* Custom Input Styles */
+        input, select, button {
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            ring: 2px;
+            ring-color: rgba(99, 102, 241, 0.5);
+        }
+        
+        /* Button Hover Effects */
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.5);
+        }
+        
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 1rem 0;
+        }
+        
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(102, 126, 234, 0.8);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(102, 126, 234, 1);
+        }
+    </style>
+</head>
+<body class="light-mode min-h-screen p-4 md:p-8">
+    
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto">
+        
+        <!-- Header -->
+        <header class="glass-card mb-6 animate-fade-in">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-wallet text-4xl text-purple-400"></i>
+                    <div>
+                        <h1 class="text-2xl md:text-3xl font-bold">AI Expense Tracker</h1>
+                        <p class="text-sm opacity-80">Smart Financial Management</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <!-- User Name Input -->
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-user text-purple-400"></i>
+                        <input 
+                            type="text" 
+                            id="userName" 
+                            placeholder="Your Name"
+                            class="bg-white/20 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-purple-400 border-none"
+                        >
+                    </div>
+                    
+                    <!-- Dark/Light Mode Toggle -->
+                    <button 
+                        id="themeToggle" 
+                        class="bg-white/20 rounded-full p-3 hover:bg-white/30 transition"
+                    >
+                        <i class="fas fa-moon text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Financial Overview Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <!-- Total Income -->
+            <div class="glass-card animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm opacity-80 mb-1">Total Income</p>
+                        <h2 class="text-3xl font-bold text-green-400" id="totalIncome">$0.00</h2>
+                    </div>
+                    <i class="fas fa-arrow-up text-4xl text-green-400"></i>
+                </div>
+            </div>
+            
+            <!-- Total Expenses -->
+            <div class="glass-card animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm opacity-80 mb-1">Total Expenses</p>
+                        <h2 class="text-3xl font-bold text-red-400" id="totalExpenses">$0.00</h2>
+                    </div>
+                    <i class="fas fa-arrow-down text-4xl text-red-400"></i>
+                </div>
+            </div>
+            
+            <!-- Remaining Balance -->
+            <div class="glass-card animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm opacity-80 mb-1">Balance</p>
+                        <h2 class="text-3xl font-bold text-blue-400" id="balance">$0.00</h2>
+                    </div>
+                    <i class="fas fa-coins text-4xl text-blue-400"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            
+            <!-- Add Transaction Form -->
+            <div class="glass-card animate-fade-in">
+                <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-plus-circle text-purple-400"></i>
+                    Add Transaction
+                </h3>
+                
+                <form id="transactionForm" class="space-y-4">
+                    <!-- Type Selection -->
+                    <div class="flex gap-4">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="type" value="income" class="text-green-500" checked>
+                            <span class="text-green-400">Income</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="type" value="expense" class="text-red-500">
+                            <span class="text-red-400">Expense</span>
+                        </label>
+                    </div>
+                    
+                    <!-- Category -->
+                    <div>
+                        <label class="block text-sm mb-2">Category</label>
+                        <select 
+                            id="category" 
+                            class="w-full bg-white/20 rounded-lg px-4 py-2 border-none focus:ring-2 focus:ring-purple-400"
+                            required
+                        >
+                            <option value="Salary">Salary</option>
+                            <option value="Freelance">Freelance</option>
+                            <option value="Investment">Investment</option>
+                            <option value="Food">Food</option>
+                            <option value="Rent">Rent</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Education">Education</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Amount -->
+                    <div>
+                        <label class="block text-sm mb-2">Amount ($)</label>
+                        <input 
+                            type="number" 
+                            id="amount" 
+                            step="0.01"
+                            class="w-full bg-white/20 rounded-lg px-4 py-2 border-none focus:ring-2 focus:ring-purple-400"
+                            placeholder="0.00"
+                            required
+                        >
+                    </div>
+                    
+                    <!-- Date -->
+                    <div>
+                        <label class="block text-sm mb-2">Date</label>
+                        <input 
+                            type="date" 
+                            id="date" 
+                            class="w-full bg-white/20 rounded-lg px-4 py-2 border-none focus:ring-2 focus:ring-purple-400"
+                            required
+                        >
+                    </div>
+                    
+                    <!-- Description (Optional) -->
+                    <div>
+                        <label class="block text-sm mb-2">Description (Optional)</label>
+                        <input 
+                            type="text" 
+                            id="description" 
+                            class="w-full bg-white/20 rounded-lg px-4 py-2 border-none focus:ring-2 focus:ring-purple-400"
+                            placeholder="Add a note..."
+                        >
+                    </div>
+                    
+                    <!-- Submit Button -->
+                    <button 
+                        type="submit" 
+                        class="btn-primary w-full py-3 rounded-lg font-bold text-white"
+                    >
+                        <i class="fas fa-plus mr-2"></i>Add Transaction
+                    </button>
+                </form>
+            </div>
+            
+            <!-- AI Smart Tips -->
+            <div class="glass-card animate-fade-in">
+                <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-lightbulb text-yellow-400"></i>
+                    AI Smart Tips
+                </h3>
+                <div id="smartTips" class="space-y-3">
+                    <p class="text-sm opacity-80">Add your first transaction to get personalized tips!</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Doughnut Chart -->
+            <div class="glass-card animate-fade-in">
+                <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-chart-pie text-purple-400"></i>
+                    Expense Breakdown
+                </h3>
+                <div class="chart-container">
+                    <canvas id="doughnutChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Line Chart -->
+            <div class="glass-card animate-fade-in">
+                <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-chart-line text-blue-400"></i>
+                    Monthly Trends
+                </h3>
+                <div class="chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Transaction History -->
+        <div class="glass-card animate-fade-in">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i class="fas fa-history text-purple-400"></i>
+                    Transaction History
+                </h3>
+                <button 
+                    id="exportBtn" 
+                    class="btn-primary px-6 py-2 rounded-lg font-bold text-white"
+                >
+                    <i class="fas fa-download mr-2"></i>Export to CSV
+                </button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full" id="transactionTable">
+                    <thead>
+                        <tr class="border-b border-white/20">
+                            <th class="text-left py-3 px-2">Date</th>
+                            <th class="text-left py-3 px-2">Type</th>
+                            <th class="text-left py-3 px-2">Category</th>
+                            <th class="text-left py-3 px-2">Description</th>
+                            <th class="text-right py-3 px-2">Amount</th>
+                            <th class="text-center py-3 px-2">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionList">
+                        <tr>
+                            <td colspan="6" class="text-center py-8 opacity-50">No transactions yet</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+    </div>
+    
+    <script>
+        // ==================== DATA & STATE ====================
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let userName = localStorage.getItem('userName') || '';
+        let darkMode = localStorage.getItem('darkMode') === 'true';
+        
+        // Chart instances
+        let doughnutChart, lineChart;
+        
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set initial date to today
+            document.getElementById('date').valueAsDate = new Date();
+            
+            // Load user name
+            if (userName) {
+                document.getElementById('userName').value = userName;
+            }
+            
+            // Apply saved theme
+            if (darkMode) {
+                document.body.classList.remove('light-mode');
+                document.body.classList.add('dark-mode');
+                document.querySelector('#themeToggle i').classList.remove('fa-moon');
+                document.querySelector('#themeToggle i').classList.add('fa-sun');
+            }
+            
+            // Initialize charts
+            initializeCharts();
+            
+            // Render everything
+            updateUI();
+            
+            // Event Listeners
+            document.getElementById('transactionForm').addEventListener('submit', addTransaction);
+            document.getElementById('exportBtn').addEventListener('click', exportToCSV);
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            document.getElementById('userName').addEventListener('change', saveUserName);
+        });
+        
+        // ==================== TRANSACTION MANAGEMENT ====================
+        function addTransaction(e) {
+            e.preventDefault();
+            
+            const type = document.querySelector('input[name="type"]:checked').value;
+            const category = document.getElementById('category').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const date = document.getElementById('date').value;
+            const description = document.getElementById('description').value;
+            
+            const transaction = {
+                id: Date.now(),
+                type,
+                category,
+                amount,
+                date,
+                description
+            };
+            
+            transactions.push(transaction);
+            saveToLocalStorage();
+            updateUI();
+            
+            // Reset form
+            document.getElementById('transactionForm').reset();
+            document.getElementById('date').valueAsDate = new Date();
+            document.querySelector('input[name="type"][value="income"]').checked = true;
+            
+            // Animation
+            showNotification('Transaction added successfully!');
+        }
+        
+        function deleteTransaction(id) {
+            if (confirm('Are you sure you want to delete this transaction?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveToLocalStorage();
+                updateUI();
+                showNotification('Transaction deleted!');
+            }
+        }
+        
+        // ==================== UI UPDATES ====================
+        function updateUI() {
+            updateFinancialOverview();
+            updateTransactionList();
+            updateCharts();
+            updateSmartTips();
+        }
+        
+        function updateFinancialOverview() {
+            const income = transactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + t.amount, 0);
+            
+            const expenses = transactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + t.amount, 0);
+            
+            const balance = income - expenses;
+            
+            document.getElementById('totalIncome').textContent = `$${income.toFixed(2)}`;
+            document.getElementById('totalExpenses').textContent = `$${expenses.toFixed(2)}`;
+            document.getElementById('balance').textContent = `$${balance.toFixed(2)}`;
+            
+            // Color coding for balance
+            const balanceEl = document.getElementById('balance');
+            if (balance >= 0) {
+                balanceEl.classList.remove('text-red-400');
+                balanceEl.classList.add('text-blue-400');
+            } else {
+                balanceEl.classList.remove('text-blue-400');
+                balanceEl.classList.add('text-red-400');
+            }
+        }
+        
+        function updateTransactionList() {
+            const tbody = document.getElementById('transactionList');
+            
+            if (transactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 opacity-50">No transactions yet</td></tr>';
+                return;
+            }
+            
+            // Sort by date (newest first)
+            const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            tbody.innerHTML = sortedTransactions.map(t => `
+                <tr class="border-b border-white/10 hover:bg-white/5 transition">
+                    <td class="py-3 px-2">${new Date(t.date).toLocaleDateString()}</td>
+                    <td class="py-3 px-2">
+                        <span class="px-2 py-1 rounded text-xs ${t.type === 'income' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}">
+                            ${t.type === 'income' ? '↑ Income' : '↓ Expense'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-2">${t.category}</td>
+                    <td class="py-3 px-2 max-w-xs truncate">${t.description || '-'}</td>
+                    <td class="py-3 px-2 text-right font-bold ${t.type === 'income' ? 'text-green-400' : 'text-red-400'}">
+                        ${t.type === 'income' ? '+' : '-'}$${t.amount.toFixed(2)}
+                    </td>
+                    <td class="py-3 px-2 text-center">
+                        <button onclick="deleteTransaction(${t.id})" class="text-red-400 hover:text-red-300 transition">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        // ==================== CHARTS ====================
+        function initializeCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: darkMode ? '#f1f5f9' : '#1f2937'
+                        }
+                    }
+                }
+            };
+            
+            // Doughnut Chart
+            const doughnutCtx = document.getElementById('doughnutChart').getContext('2d');
+            doughnutChart = new Chart(doughnutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            '#ef4444', '#f59e0b', '#10b981', '#3b82f6', 
+                            '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'
+                        ]
+                    }]
+                },
+                options: chartOptions
+            });
+            
+            // Line Chart
+            const lineCtx = document.getElementById('lineChart').getContext('2d');
+            lineChart = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Income',
+                        data: [],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Expenses',
+                        data: [],
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: darkMode ? '#f1f5f9' : '#1f2937'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: darkMode ? '#f1f5f9' : '#1f2937'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateCharts() {
+            // Update Doughnut Chart (Expense by Category)
+            const expensesByCategory = {};
+            transactions
+                .filter(t => t.type === 'expense')
+                .forEach(t => {
+                    expensesByCategory[t.category] = (expensesByCategory[t.category] || 0) + t.amount;
+                });
+            
+            doughnutChart.data.labels = Object.keys(expensesByCategory);
+            doughnutChart.data.datasets[0].data = Object.values(expensesByCategory);
+            doughnutChart.update();
+            
+            // Update Line Chart (Monthly Trends)
+            const monthlyData = {};
+            transactions.forEach(t => {
+                const month = new Date(t.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+                if (!monthlyData[month]) {
+                    monthlyData[month] = { income: 0, expenses: 0 };
+                }
+                if (t.type === 'income') {
+                    monthlyData[month].income += t.amount;
+                } else {
+                    monthlyData[month].expenses += t.amount;
+                }
+            });
+            
+            const sortedMonths = Object.keys(monthlyData).sort((a, b) => new Date(a) - new Date(b));
+            
+            lineChart.data.labels = sortedMonths;
+            lineChart.data.datasets[0].data = sortedMonths.map(m => monthlyData[m].income);
+            lineChart.data.datasets[1].data = sortedMonths.map(m => monthlyData[m].expenses);
+            lineChart.update();
+        }
+        
+        // ==================== SMART TIPS ====================
+        function updateSmartTips() {
+            const tipsContainer = document.getElementById('smartTips');
+            
+            if (transactions.length === 0) {
+                tipsContainer.innerHTML = '<p class="text-sm opacity-80">Add your first transaction to get personalized tips!</p>';
+                return;
+            }
+            
+            const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            const balance = income - expenses;
+            
+            // Calculate expense percentages by category
+            const expensesByCategory = {};
+            transactions.filter(t => t.type === 'expense').forEach(t => {
+                expensesByCategory[t.category] = (expensesByCategory[t.category] || 0) + t.amount;
+            });
+            
+            const topCategory = Object.entries(expensesByCategory).sort((a, b) => b[1] - a[1])[0];
+            
+            let tips = [];
+            
+            // Tip 1: Budget Status
+            if (balance > 0) {
+                tips.push({
+                    icon: 'fa-check-circle',
+                    color: 'text-green-400',
+                    text: `Great job! You're ${((balance / income) * 100).toFixed(1)}% under budget this period.`
+                });
+            } else {
+                tips.push({
+                    icon: 'fa-exclamation-triangle',
+                    color: 'text-red-400',
+                    text: `Alert: You've overspent by $${Math.abs(balance).toFixed(2)}. Consider reducing expenses.`
+                });
+            }
+            
+            // Tip 2: Top Expense Category
+            if (topCategory) {
+                const percentage = ((topCategory[1] / expenses) * 100).toFixed(1);
+                tips.push({
+                    icon: 'fa-chart-pie',
+                    color: 'text-purple-400',
+                    text: `${topCategory[0]} is your biggest expense (${percentage}% of total). Consider budgeting $${(topCategory[1] * 0.8).toFixed(2)} instead.`
+                });
+            }
+            
+            // Tip 3: Savings Recommendation
+            const savingsRate = income > 0 ? ((balance / income) * 100) : 0;
+            if (savingsRate < 20 && savingsRate >= 0) {
+                tips.push({
+                    icon: 'fa-piggy-bank',
+                    color: 'text-yellow-400',
+                    text: `Aim to save at least 20% of your income. You're currently saving ${savingsRate.toFixed(1)}%.`
+                });
+            } else if (savingsRate >= 20) {
+                tips.push({
+                    icon: 'fa-trophy',
+                    color: 'text-yellow-400',
+                    text: `Excellent! You're saving ${savingsRate.toFixed(1)}% of your income. Keep it up!`
+                });
+            }
+            
+            // Tip 4: Transaction Frequency
+            const avgDailyExpense = expenses / Math.max(1, new Set(transactions.filter(t => t.type === 'expense').map(t => t.date)).size);
+            tips.push({
+                icon: 'fa-calendar',
+                color: 'text-blue-400',
+                text: `Your average daily expense is $${avgDailyExpense.toFixed(2)}. Try to keep it under $${(avgDailyExpense * 0.9).toFixed(2)}.`
+            });
+            
+            tipsContainer.innerHTML = tips.map(tip => `
+                <div class="flex items-start gap-3 p-3 bg-white/5 rounded-lg">
+                    <i class="fas ${tip.icon} ${tip.color} text-xl mt-1"></i>
+                    <p class="text-sm flex-1">${tip.text}</p>
+                </div>
+            `).join('');
+        }
+        
+        // ==================== EXPORT FUNCTIONALITY ====================
+        function exportToCSV() {
+            if (transactions.length === 0) {
+                alert('No transactions to export!');
+                return;
+            }
+            
+            // CSV Header
+            let csv = 'Date,Type,Category,Description,Amount\n';
+            
+            // CSV Rows
+            transactions.forEach(t => {
+                csv += `${t.date},${t.type},${t.category},"${t.description}",${t.amount}\n`;
+            });
+            
+            // Create Blob
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            
+            // Create Download Link
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `expense-tracker-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            
+            window.URL.revokeObjectURL(url);
+            showNotification('Transactions exported successfully!');
+        }
+        
+        // ==================== THEME TOGGLE ====================
+        function toggleTheme() {
+            darkMode = !darkMode;
+            
+            if (darkMode) {
+                document.body.classList.remove('light-mode');
+                document.body.classList.add('dark-mode');
+                document.querySelector('#themeToggle i').classList.remove('fa-moon');
+                document.querySelector('#themeToggle i').classList.add('fa-sun');
+            } else {
+                document.body.classList.remove('dark-mode');
+                document.body.classList.add('light-mode');
+                document.querySelector('#themeToggle i').classList.remove('fa-sun');
+                document.querySelector('#themeToggle i').classList.add('fa-moon');
+            }
+            
+            localStorage.setItem('darkMode', darkMode);
+            
+            // Update chart colors
+            updateChartColors();
+        }
+        
+        function updateChartColors() {
+            const textColor = darkMode ? '#f1f5f9' : '#1f2937';
+            
+            // Update Doughnut Chart
+            doughnutChart.options.plugins.legend.labels.color = textColor;
+            doughnutChart.update();
+            
+            // Update Line Chart
+            lineChart.options.plugins.legend.labels.color = textColor;
+            lineChart.options.scales.y.ticks.color = textColor;
+            lineChart.options.scales.x.ticks.color = textColor;
+            lineChart.update();
+        }
+        
+        // ==================== USER NAME ====================
+        function saveUserName(e) {
+            userName = e.target.value;
+            localStorage.setItem('userName', userName);
+        }
+        
+        // ==================== LOCAL STORAGE ====================
+        function saveToLocalStorage() {
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+        
+        // ==================== NOTIFICATIONS ====================
+        function showNotification(message) {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 glass-card px-6 py-4 text-white font-bold z-50 animate-fade-in';
+            notification.innerHTML = `
+                <i class="fas fa-check-circle text-green-400 mr-2"></i>
+                ${message}
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
